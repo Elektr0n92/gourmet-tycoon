@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gourmet">
+<meta name="theme-color" content="#2b2118">
+<meta name="robots" content="noindex">
+<title>Gourmet Tycoon</title>
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: #2b2118; color: #fff3d6;
+	font-family: system-ui, sans-serif; touch-action: none; overscroll-behavior: none;
+	-webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+body { position: fixed; inset: 0; }
+#canvas { display: block; outline: none; }
+#safe-area { position: fixed; visibility: hidden; pointer-events: none;
+	padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+	justify-content: center; gap: 14px; text-align: center; background: #2b2118; padding: 16px; }
+.screen img { width: min(128px, 30vh); border-radius: 22%; }
+.screen h1 { margin: 0; font-size: 24px; }
+.screen p { margin: 0; max-width: 30em; line-height: 1.4; }
+#bar { width: min(320px, 60vw); height: 14px; border: 3px solid #8a5a33; border-radius: 9px; overflow: hidden; }
+#bar div { height: 100%; width: 0; background: #f7b733; transition: width .2s; }
+#install { font-size: 14px; opacity: .85; }
+#rotate { display: none; z-index: 2; }
+#rotate span { font-size: 64px; animation: turn 2.4s ease-in-out infinite; }
+@keyframes turn { 0%, 25% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+@media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
+</style>
+<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+<link rel="manifest" href="index.manifest.json">
+
+<script>
+// The game's sound must stop with the screen: a hidden page would otherwise
+// keep its music playing. iOS also needs a touch to start or restart it.
+(function () {
+	const Native = window.AudioContext || window.webkitAudioContext;
+	if (!Native) return;
+	const contexts = [];
+	window.AudioContext = window.webkitAudioContext = class extends Native {
+		constructor(...options) { super(...options); contexts.push(this); }
+	};
+	function update() {
+		for (const context of contexts) {
+			if (document.hidden) context.suspend().catch(() => {});
+			else if (context.state !== 'running') context.resume().catch(() => {});
+		}
+	}
+	document.addEventListener('visibilitychange', update);
+	for (const type of ['touchend', 'pointerup']) window.addEventListener(type, update, true);
+}());
+</script>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<div id="safe-area"></div>
+
+<div id="loading" class="screen">
+	<img src="index.180x180.png" alt="">
+	<h1>Gourmet Tycoon</h1>
+	<div id="bar"><div></div></div>
+	<p id="message">Chargement…</p>
+	<p id="install"></p>
+</div>
+<div id="rotate" class="screen"><span>📱</span><h1>Tourne ton téléphone</h1><p>Le jeu se joue à l'horizontale.</p></div>
+
+<script src="index.js"></script>
+<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":35591444,"index.wasm":39513091},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const installed = navigator.standalone === true
+	|| matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+const isTouch = matchMedia('(pointer: coarse)').matches;
+
+// Left, top, right, bottom, as fractions of the page. Read by safe_area_margins.gd.
+window.getSafeAreaRatios = function () {
+	const style = getComputedStyle(document.getElementById('safe-area'));
+	return [parseFloat(style.paddingLeft) / innerWidth, parseFloat(style.paddingTop) / innerHeight,
+		parseFloat(style.paddingRight) / innerWidth, parseFloat(style.paddingBottom) / innerHeight].join(',');
+};
+
+if (isTouch && !installed) {
+	document.getElementById('install').textContent = /iPhone|iPad|Macintosh/.test(navigator.userAgent)
+		? 'Pour jouer en plein écran : Partager, puis « Sur l\'écran d\'accueil ».'
+		: 'Pour jouer en plein écran : menu du navigateur, puis « Installer » ou « Ajouter à l\'écran d\'accueil ».';
+	// Not available on iPhone, where only the installed app is full screen.
+	if (document.documentElement.requestFullscreen) {
+		addEventListener('pointerup', function () {
+			document.documentElement.requestFullscreen({ navigationUI: 'hide' })
+				.then(() => screen.orientation.lock('landscape')).catch(() => {});
+		}, { once: true });
+	}
+}
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+(function () {
+	const loading = document.getElementById('loading');
+	const message = document.getElementById('message');
+	function fail(error) {
+		console.error(error);
+		message.textContent = 'Le jeu n\'a pas pu démarrer : ' + (error && error.message || error);
+	}
+	const missing = Engine.getMissingFeatures({ threads: false });
+	if (missing.length) {
+		fail('navigateur trop ancien (' + missing.join(', ') + ')');
+		return;
+	}
+	new Engine(GODOT_CONFIG).startGame({
+		onProgress(current, total) {
+			if (total > 0) document.querySelector('#bar div').style.width = (100 * current / total) + '%';
+		},
+	}).then(() => loading.remove(), fail);
+}());
+</script>
+</body>
+</html>
+
