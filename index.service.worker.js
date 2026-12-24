@@ -4,7 +4,7 @@
 // Incrementing CACHE_VERSION will kick off the install event and force
 // previously cached resources to be updated from the network.
 /** @type {string} */
-const CACHE_VERSION = '1798115382|5293397';
+const CACHE_VERSION = '1798141865|16989877';
 /** @type {string} */
 const CACHE_PREFIX = 'Gourmet Tycoon-sw-cache-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
