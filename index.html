@@ -99,6 +99,7 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().
 
 (function () {
 	const loading = document.getElementById('loading');
+	const bar = document.querySelector('#bar div');
 	const message = document.getElementById('message');
 	function fail(error) {
 		console.error(error);
@@ -111,7 +112,7 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().
 	}
 	new Engine(GODOT_CONFIG).startGame({
 		onProgress(current, total) {
-			if (total > 0) document.querySelector('#bar div').style.width = (100 * current / total) + '%';
+			if (total > 0) bar.style.width = (100 * current / total) + '%';
 		},
 	}).then(() => loading.remove(), fail);
 }());
