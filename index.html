@@ -36,6 +36,10 @@ body { position: fixed; inset: 0; }
 <link rel="manifest" href="index.manifest.json">
 
 <script>
+// Without this, an iPhone in silent mode mutes web pages, unlike its apps.
+try {
+	if (navigator.audioSession) navigator.audioSession.type = 'playback';
+} catch (error) { console.warn(error); }
 // The game's sound must stop with the screen: a hidden page would otherwise
 // keep its music playing. iOS also needs a touch to start or restart it.
 (function () {
@@ -71,7 +75,7 @@ body { position: fixed; inset: 0; }
 
 <script src="index.js"></script>
 <script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":65512532,"index.wasm":39513091},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":65513632,"index.wasm":39513091},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const installed = navigator.standalone === true
 	|| matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
 const isTouch = matchMedia('(pointer: coarse)').matches;
